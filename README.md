@@ -39,7 +39,11 @@ npm run dev
 
 ### Vercel / Netlify
 
-Use the default base path `/` (do not set `VITE_BASE_PATH`). Add `VITE_TMDB_API_KEY` in the host’s environment variables.
+Use the default base path `/` (do not set `VITE_BASE_PATH`).
+
+- For Vercel (recommended): add `TMDB_API_KEY` in project environment variables.
+- The app uses `/api/tmdb` serverless proxy in production, so it works across devices and keeps key server-side.
+- For local `npm run dev`, use `.env` with `VITE_TMDB_API_KEY`.
 
 ## Push this folder to GitHub
 

@@ -3,8 +3,10 @@ import MovieCard from "./components/MovieCard";
 import MovieModal from "./components/MovieModal";
 import "./App.css";
 
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
+const API_KEY =
+  import.meta.env.VITE_TMDB_API_KEY || import.meta.env.VITE_API_KEY;
 const BASE_URL = "https://api.themoviedb.org/3";
+const USE_PROXY = import.meta.env.PROD || import.meta.env.VITE_USE_PROXY === "true";
 
 function App() {
   const [movies, setMovies] = useState([]);
@@ -13,8 +15,13 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchJson = useCallback(async (url) => {
-    const res = await fetch(url);
+  const fetchJson = useCallback(async (endpoint, params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const directUrl = `${BASE_URL}${endpoint}${qs ? `?${qs}` : ""}`;
+    const proxyUrl = `/api/tmdb?endpoint=${encodeURIComponent(endpoint)}${qs ? `&${qs}` : ""}`;
+
+    const requestUrl = USE_PROXY ? proxyUrl : `${directUrl}${qs ? "&" : "?"}api_key=${API_KEY}`;
+    const res = await fetch(requestUrl);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const msg = data.status_message || res.statusText || "Request failed";
@@ -24,17 +31,17 @@ function App() {
   }, []);
 
   const fetchTrending = useCallback(async () => {
-    if (!API_KEY) {
-      setError("Missing VITE_TMDB_API_KEY. Add it to a .env file in the project root.");
+    if (!USE_PROXY && !API_KEY) {
+      setError(
+        "Missing API key. Set VITE_TMDB_API_KEY (or VITE_API_KEY) in project env."
+      );
       setMovies([]);
       return;
     }
     setError(null);
     setLoading(true);
     try {
-      const data = await fetchJson(
-        `${BASE_URL}/trending/movie/day?api_key=${API_KEY}`
-      );
+      const data = await fetchJson("/trending/movie/day");
       setMovies(data.results || []);
     } catch (e) {
       setError(e.message || "Could not load trending movies.");
@@ -52,17 +59,16 @@ function App() {
 
   const searchMovies = async () => {
     if (!search.trim()) return;
-    if (!API_KEY) {
-      setError("Missing VITE_TMDB_API_KEY. Add it to a .env file in the project root.");
+    if (!USE_PROXY && !API_KEY) {
+      setError(
+        "Missing API key. Set VITE_TMDB_API_KEY (or VITE_API_KEY) in project env."
+      );
       return;
     }
     setError(null);
     setLoading(true);
     try {
-      const q = encodeURIComponent(search.trim());
-      const data = await fetchJson(
-        `${BASE_URL}/search/movie?api_key=${API_KEY}&query=${q}`
-      );
+      const data = await fetchJson("/search/movie", { query: search.trim() });
       setMovies(data.results || []);
     } catch (e) {
       setError(e.message || "Search failed.");
